@@ -1,0 +1,331 @@
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 500;
+    src: url("./Inter-Medium.ttf") format("truetype");
+}
+
+:root {
+    color-scheme: dark;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: transparent;
+    color: #f8fbff;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    user-select: none;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: transparent;
+}
+
+button {
+    font: inherit;
+}
+
+.shell {
+    --custom-contextmenu: player-menu;
+    --custom-contextmenu-data: "";
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #020406;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.drag-region {
+    --wails-draggable: drag;
+    position: absolute;
+    z-index: 12;
+    inset: 0 0 auto 0;
+    height: 48px;
+}
+
+.stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 12% 8%, rgba(251, 83, 109, 0.2), transparent 32%),
+        radial-gradient(circle at 88% 82%, rgba(77, 184, 255, 0.18), transparent 30%),
+        #020406;
+}
+
+.video-canvas,
+.loop-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #020406;
+}
+
+.video-canvas {
+    z-index: 4;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.shell.canvas-guard .video-canvas {
+    opacity: 1;
+}
+
+.loop-video {
+    z-index: 2;
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.002);
+    pointer-events: none;
+    visibility: hidden;
+}
+
+.loop-video.is-active {
+    z-index: 3;
+    opacity: 1;
+    visibility: visible;
+}
+
+.shell.fit-contain .loop-video,
+.shell.fit-contain .video-canvas {
+    object-fit: contain;
+}
+
+.traffic-lights {
+    position: absolute;
+    z-index: 18;
+    top: 15px;
+    left: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, 12px);
+    gap: 8px;
+    opacity: 0;
+    transform: translateY(-3px);
+    transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.shell.controls-visible .traffic-lights {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.traffic {
+    width: 12px;
+    height: 12px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    cursor: default;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22), 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.traffic-close {
+    background: #ff5f57;
+}
+
+.traffic-minimise {
+    background: #ffbd2e;
+}
+
+.traffic-fullscreen {
+    background: #28c840;
+}
+
+.empty-state {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 18px;
+    padding: 32px;
+    background:
+        linear-gradient(180deg, rgba(2, 4, 6, 0.46), rgba(2, 4, 6, 0.84)),
+        #081016;
+    transition: opacity 180ms ease, visibility 180ms ease;
+}
+
+.shell.has-video .empty-state {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.empty-logo {
+    width: 96px;
+    height: 96px;
+    filter: drop-shadow(0 18px 34px rgba(67, 201, 255, 0.24));
+}
+
+.empty-copy {
+    text-align: center;
+}
+
+.empty-copy h1 {
+    margin: 0;
+    font-size: 32px;
+    line-height: 1.1;
+    letter-spacing: 0;
+}
+
+.empty-copy p {
+    margin: 8px 0 0;
+    color: rgba(248, 251, 255, 0.68);
+    font-size: 14px;
+}
+
+.primary-action {
+    height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 8px;
+    color: #061015;
+    background: #dff7ff;
+    cursor: pointer;
+    box-shadow: 0 12px 32px rgba(76, 196, 255, 0.22);
+}
+
+.drop-hint {
+    position: absolute;
+    z-index: 16;
+    inset: 18px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(223, 247, 255, 0.5);
+    border-radius: 8px;
+    color: #f8fbff;
+    background: rgba(2, 4, 6, 0.58);
+    backdrop-filter: blur(18px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms ease;
+}
+
+.file-drop-target-active .drop-hint {
+    opacity: 1;
+}
+
+.hud {
+    --wails-draggable: drag;
+    position: absolute;
+    z-index: 14;
+    right: 14px;
+    bottom: 14px;
+    left: 14px;
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 12px 10px 14px;
+    border-radius: 8px;
+    background: rgba(4, 8, 12, 0.46);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(24px) saturate(1.2);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.shell.controls-visible .hud,
+.shell.show-hud .hud {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.track-meta {
+    min-width: 0;
+}
+
+.track-title {
+    max-width: min(58vw, 680px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: rgba(248, 251, 255, 0.95);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.track-detail {
+    max-width: min(58vw, 680px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: rgba(248, 251, 255, 0.52);
+    font-size: 11px;
+    line-height: 16px;
+}
+
+.hud-actions {
+    --wails-draggable: no-drag;
+    display: grid;
+    grid-template-columns: repeat(3, 32px);
+    gap: 6px;
+    flex: 0 0 auto;
+}
+
+.icon-button {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    color: rgba(248, 251, 255, 0.88);
+    background: rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+}
+
+.icon-button:hover {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.icon-button svg {
+    width: 17px;
+    height: 17px;
+    fill: currentColor;
+}
+
+#pause-icon {
+    display: none;
+}
+
+.shell.is-playing #play-icon {
+    display: none;
+}
+
+.shell.is-playing #pause-icon {
+    display: block;
+}
+
+@media (max-width: 640px) {
+    .hud {
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+    }
+
+    .track-title,
+    .track-detail {
+        max-width: calc(100vw - 154px);
+    }
+
+    .empty-copy h1 {
+        font-size: 26px;
+    }
+}

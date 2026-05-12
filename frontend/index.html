@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <link rel="icon" type="image/svg+xml" href="/logo.svg"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <title>VibeScreen</title>
+</head>
+<body>
+<div id="app" class="shell" data-file-drop-target>
+    <div id="drag-region" class="drag-region" aria-hidden="true"></div>
+    <div class="traffic-lights" aria-label="Window controls">
+        <button id="close-window" class="traffic traffic-close" type="button" aria-label="Close"></button>
+        <button id="minimise-window" class="traffic traffic-minimise" type="button" aria-label="Minimise"></button>
+        <button id="fullscreen-window" class="traffic traffic-fullscreen" type="button" aria-label="Fullscreen"></button>
+    </div>
+    <main id="stage" class="stage">
+        <canvas id="video-canvas" class="video-canvas"></canvas>
+        <video id="video-a" class="loop-video" muted playsinline preload="auto"></video>
+        <video id="video-b" class="loop-video" muted playsinline preload="auto"></video>
+        <div id="empty-state" class="empty-state">
+            <img src="/logo.svg" alt="" class="empty-logo"/>
+            <div class="empty-copy">
+                <h1>VibeScreen</h1>
+                <p>Drop a video here or choose one.</p>
+            </div>
+            <button id="open-library" class="primary-action" type="button">Choose Video</button>
+        </div>
+        <div id="drop-hint" class="drop-hint">Drop to play</div>
+    </main>
+    <footer id="hud" class="hud">
+        <div class="track-meta">
+            <div id="track-title" class="track-title">No video loaded</div>
+            <div id="track-detail" class="track-detail">Silent ambient loop</div>
+        </div>
+        <div class="hud-actions">
+            <button id="prev-video" class="icon-button" type="button" aria-label="Previous video" title="Previous">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM10 12l9 7V5z"/></svg>
+            </button>
+            <button id="play-toggle" class="icon-button" type="button" aria-label="Play or pause" title="Play/Pause">
+                <svg id="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                <svg id="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+            </button>
+            <button id="next-video" class="icon-button" type="button" aria-label="Next video" title="Next">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM5 19l9-7-9-7z"/></svg>
+            </button>
+        </div>
+    </footer>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

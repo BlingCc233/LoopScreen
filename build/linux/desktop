@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=VibeScreen
+Comment=Seamless ambient video loop player
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/VibeScreen %u
+Terminal=false
+Type=Application
+Icon=VibeScreen
+Categories=Utility;
+StartupWMClass=VibeScreen
+
+ 

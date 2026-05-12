@@ -1,0 +1,209 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  attestations: write
+  id-token: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      is_rc: ${{ steps.matrix.outputs.is_rc }}
+    steps:
+      - name: Prepare matrix
+        id: matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import os
+
+          targets = [
+              {"runner": "macos-15", "platform": "darwin/arm64", "artifact": "darwin-arm64"},
+              {"runner": "ubuntu-24.04", "platform": "linux/amd64", "artifact": "linux-amd64"},
+              {"runner": "windows-2022", "platform": "windows/amd64", "artifact": "windows-amd64"},
+          ]
+
+          ref_name = os.environ["GITHUB_REF_NAME"]
+          is_rc = "rc" in ref_name.lower()
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"is_rc={'true' if is_rc else 'false'}\n")
+              fh.write("matrix=" + json.dumps({"include": targets}, separators=(",", ":")) + "\n")
+          PY
+
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: Checkout
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Checkout Fallback (Retry)
+        if: steps.checkout.outcome == 'failure'
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPO_URL="https://github.com/${{ github.repository }}.git"
+          TARGET_SHA="${{ github.sha }}"
+
+          for attempt in 1 2 3 4 5; do
+            echo "Fallback checkout attempt ${attempt}/5"
+            rm -rf .git
+            git init .
+            git remote add origin "${REPO_URL}"
+            if git -c protocol.version=2 fetch --no-tags --depth=1 origin "${TARGET_SHA}" && git checkout --detach FETCH_HEAD; then
+              echo "Fallback checkout succeeded on attempt ${attempt}"
+              break
+            fi
+            if [ "${attempt}" -eq 5 ]; then
+              echo "Fallback checkout failed after 5 attempts"
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache: true
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Linux build deps
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            pkg-config \
+            libgtk-3-dev \
+            libwebkit2gtk-4.1-dev \
+            libglib2.0-dev
+          sudo apt-get install -y libayatana-appindicator3-dev || sudo apt-get install -y libappindicator3-dev || true
+          echo "PKG_CONFIG_PATH=/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/lib/pkgconfig:/usr/share/pkgconfig" >> "$GITHUB_ENV"
+          pkg-config --modversion gtk+-3.0
+          pkg-config --modversion webkit2gtk-4.1
+
+      - name: Install macOS packaging deps
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew install create-dmg
+
+      - name: Install Wails CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-alpha.90
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build app
+        shell: bash
+        run: |
+          set -euo pipefail
+          platform="${{ matrix.platform }}"
+          arch="${platform#*/}"
+          rm -rf bin dist
+          case "$platform" in
+            darwin/arm64)
+              wails3 task darwin:package ARCH="$arch"
+              codesign --verify --deep --strict --verbose=2 "bin/VibeScreen.app"
+              ;;
+            linux/amd64)
+              wails3 task linux:build ARCH="$arch"
+              ;;
+            windows/amd64)
+              wails3 task windows:build ARCH="$arch"
+              ;;
+            *)
+              echo "Unsupported platform: $platform" >&2
+              exit 65
+              ;;
+          esac
+
+      - name: Package artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x scripts/package_release_asset.sh
+          scripts/package_release_asset.sh "${{ matrix.platform }}" "${{ matrix.artifact }}" "${{ github.ref_name }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/*
+
+  release:
+    needs:
+      - prepare
+      - build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Prepare dist folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find artifacts -maxdepth 2 -type f -print0 | while IFS= read -r -d '' f; do
+            cp -f "$f" dist/
+          done
+
+      - name: Generate checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+
+          dist = Path("dist")
+          files = sorted([p for p in dist.iterdir() if p.is_file() and p.name != "SHA256SUMS.txt"], key=lambda p: p.name)
+          lines = [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}" for p in files]
+          (dist / "SHA256SUMS.txt").write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+          print((dist / "SHA256SUMS.txt").read_text(encoding="utf-8"))
+          PY
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v1
+        with:
+          subject-path: dist/*
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          prerelease: ${{ needs.prepare.outputs.is_rc == 'true' }}
