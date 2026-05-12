@@ -1,59 +1,89 @@
-# Welcome to Your New Wails3 Project!
+# LoopScreen
 
-Congratulations on generating your Wails3 application! This README will guide you through the next steps to get your project up and running.
+LoopScreen is a cross-platform ambient video loop player built with Wails v3.
+It is designed for quiet fullscreen room displays, wall screens, and other
+always-on visual setups where playback should feel continuous and unobtrusive.
 
-## Getting Started
+## Features
 
-1. Navigate to your project directory in the terminal.
+- Frameless rounded window with macOS-style traffic light controls.
+- Window controls and info bar auto-hide after pointer inactivity.
+- Drag-and-drop video or folder loading.
+- Native context menu for playback and window actions.
+- Fullscreen, fit, fill, mute, previous, and next controls.
+- Local media server with range request support for large video files.
+- Hardware-accelerated system WebView playback where supported.
+- Compatibility handling for `hev1` HEVC MP4/MOV/M4V files by preparing an
+  `hvc1` playback copy in the user cache.
+- Clean loop-boundary guard to avoid stale WebView video surfaces flashing
+  frames from other files during repeat playback.
 
-2. To run your application in development mode, use the following command:
+## Download
 
-   ```
-   wails3 dev
-   ```
+Release builds are published from GitHub Actions when a `v*` tag is pushed.
+The release workflow builds:
 
-   This will start your application and enable hot-reloading for both frontend and backend changes.
+- macOS arm64 DMG
+- Linux amd64 tarball
+- Windows amd64 executable
 
-3. To build your application for production, use:
+Each release also includes `SHA256SUMS.txt`.
 
-   ```
-   wails3 build
-   ```
+## Development
 
-   This will create a production-ready executable in the `build` directory.
+Requirements:
 
-## Exploring Wails3 Features
+- Go 1.25 or newer
+- Node.js 22 or newer
+- Wails v3 CLI
 
-Now that you have your project set up, it's time to explore the features that Wails3 offers:
+Install the Wails CLI:
 
-1. **Check out the examples**: The best way to learn is by example. Visit the `examples` directory in the `v3/examples` directory to see various sample applications.
+```sh
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-alpha.90
+```
 
-2. **Run an example**: To run any of the examples, navigate to the example's directory and use:
+Install frontend dependencies:
 
-   ```
-   go run .
-   ```
+```sh
+cd frontend
+npm ci
+```
 
-   Note: Some examples may be under development during the alpha phase.
+Run in development mode:
 
-3. **Explore the documentation**: Visit the [Wails3 documentation](https://v3.wails.io/) for in-depth guides and API references.
+```sh
+wails3 dev
+```
 
-4. **Join the community**: Have questions or want to share your progress? Join the [Wails Discord](https://discord.gg/JDdSxwjhGf) or visit the [Wails discussions on GitHub](https://github.com/wailsapp/wails/discussions).
+Run tests:
 
-## Project Structure
+```sh
+go test ./...
+```
 
-Take a moment to familiarize yourself with your project structure:
+Build a local production package for the current platform:
 
-- `frontend/`: Contains your frontend code (HTML, CSS, JavaScript/TypeScript)
-- `main.go`: The entry point of your Go backend
-- `app.go`: Define your application structure and methods here
-- `wails.json`: Configuration file for your Wails project
+```sh
+wails3 task package
+```
 
-## Next Steps
+## Release
 
-1. Modify the frontend in the `frontend/` directory to create your desired UI.
-2. Add backend functionality in `main.go`.
-3. Use `wails3 dev` to see your changes in real-time.
-4. When ready, build your application with `wails3 build`.
+Create and push a version tag:
 
-Happy coding with Wails3! If you encounter any issues or have questions, don't hesitate to consult the documentation or reach out to the Wails community.
+```sh
+git tag -a v1.0.0 -m "LoopScreen v1.0.0"
+git push origin main
+git push origin v1.0.0
+```
+
+The release workflow is defined in `.github/workflows/release.yml`.
+
+## Notes
+
+LoopScreen uses the system WebView on each platform, so codec support still
+depends on the operating system and installed media stack. The app includes
+extra handling for common HEVC files whose MP4 sample entry is marked as
+`hev1`, which some system WebViews reject even when the same video can be
+decoded by the platform.
